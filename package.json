@@ -1,0 +1,7 @@
+{
+  "name": "our-memories",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A little photo and video memory gallery"
+}
