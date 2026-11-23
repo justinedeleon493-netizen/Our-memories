@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our memories</title>
+<style>
+  :root { --bg: #f8f3e8; --halo: #f1e8d6; --ink: #1f3326; --wine: #8a2f4a; --card: #fffdf8; --line: #e6dcc8; --gap: 18px; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; line-height: 1.6; overflow-x: hidden; }
+  img, video { display: block; max-width: 100%; }
+  main, footer { position: relative; z-index: 1; }
+  [hidden] { display: none !important; }
+
+  /* drifting petals */
+  .petals { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .petals span { position: absolute; top: -30px; width: 10px; height: 17px; border-radius: 50%; opacity: .35; animation: fall var(--d) linear infinite; animation-delay: var(--dl); left: var(--x); background: var(--c); }
+  @keyframes fall { to { transform: translate(60px, 110vh) rotate(540deg); } }
+
+  /* hero */
+  .hero { max-width: 1100px; margin: 0 auto; padding: 48px 24px 8px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+  .hero h1 { margin: 0 0 12px; font-weight: normal; font-size: clamp(38px, 6vw, 68px); line-height: 1.08; }
+  .hero p { margin: 0; font-size: clamp(17px, 2vw, 21px); max-width: 430px; }
+  .hero .count { margin-top: 16px; color: var(--wine); font-style: italic; }
+  .bloom { width: min(260px, 36vw); height: auto; flex: none; overflow: visible; }
+  .halo { fill: var(--halo); transform-box: fill-box; transform-origin: center; animation: breathe 6s ease-in-out infinite alternate; }
+  .stem { fill: none; stroke: #4c7a4a; stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: 1; animation: grow .9s ease-out backwards; }
+  .leaf { transform-box: fill-box; transform-origin: left center; stroke: #36603a; stroke-width: 1.5; animation: pop .6s cubic-bezier(.3,1.5,.5,1) .5s backwards; }
+  .ring { transform-box: fill-box; transform-origin: center; animation: open .9s cubic-bezier(.3,1.25,.5,1) backwards; }
+  .core { transform-box: fill-box; transform-origin: center; animation: open .6s ease-out backwards; }
+  .pt { stroke: #4a050c; stroke-width: 1; stroke-linejoin: round; }
+  .sway { transform-origin: 160px 340px; animation: sway 5s ease-in-out 2.4s infinite alternate backwards; --a: 2deg; }
+  @keyframes grow { from { stroke-dashoffset: 1; } }
+  @keyframes pop { from { transform: scale(0); } }
+  @keyframes open { from { transform: scale(0) rotate(-40deg); } }
+  @keyframes sway { from { transform: rotate(calc(var(--a) * -1)); } to { transform: rotate(var(--a)); } }
+  @keyframes breathe { to { transform: scale(1.06); } }
+
+  /* tabs + add button */
+  .bar { max-width: 1200px; margin: 0 auto; padding: 28px 24px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bar .spacer { flex: 1; }
+  .bar button { font: inherit; font-size: 16px; color: var(--wine); background: transparent; border: 1.5px solid var(--wine); border-radius: 999px; padding: 5px 18px; cursor: pointer; }
+  .bar button:hover { background: #f1e3d6; }
+  .bar button[aria-pressed="true"] { background: var(--wine); color: var(--bg); }
+  .bar .add { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .bar .add:hover { background: #2c4a37; }
+  .bar small { opacity: .75; margin-left: 4px; font-size: 14px; }
+  button:focus-visible, input:focus-visible, label:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  /* gallery: shortest-column masonry */
+  .gallery { max-width: 1200px; margin: 0 auto; padding: 28px 24px 0; }
+  .cols { display: flex; gap: var(--gap); align-items: flex-start; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .tile { all: unset; display: block; position: relative; cursor: zoom-in; background: var(--card); padding: 7px; border-radius: 4px; box-shadow: 0 1px 0 var(--line), 0 8px 20px rgba(74, 40, 30, .09); transition: transform .2s ease, box-shadow .2s ease; }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--line), 0 14px 28px rgba(74, 40, 30, .16); }
+  .tile:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+  .tile .m { position: relative; overflow: hidden; border-radius: 2px; background: #e9e0cc; }
+  .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; background: #e9e0cc; }
+  .tile video { background: #000; }
+  .tile .badge { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 253, 248, .92); color: var(--wine); display: grid; place-items: center; font-size: 12px; padding-left: 2px; }
+  .empty { text-align: center; padding: 60px 24px; font-style: italic; color: var(--wine); }
+
+  footer { text-align: center; padding: 72px 24px 56px; color: var(--wine); font-style: italic; font-size: 19px; }
+
+  /* viewer */
+  dialog { border: 0; padding: 0; background: transparent; }
+  dialog::backdrop { background: rgba(31, 51, 38, .88); }
+  #lb { max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; overflow: hidden; }
+  .lb { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 64px; }
+  .lb .stage { max-width: 100%; max-height: 86vh; display: flex; }
+  .lb .stage img, .lb .stage video { max-width: 100%; max-height: 86vh; border: 10px solid var(--card); border-radius: 4px; background: #000; }
+  .lb .nav, .lb .x { position: absolute; font: inherit; border: 0; cursor: pointer; background: rgba(255, 253, 248, .92); color: var(--wine); width: 44px; height: 44px; border-radius: 50%; font-size: 22px; line-height: 1; }
+  .lb .nav:hover, .lb .x:hover { background: #fff; }
+  .lb .prev { left: 10px; top: 50%; transform: translateY(-50%); }
+  .lb .next { right: 10px; top: 50%; transform: translateY(-50%); }
+  .lb .x { right: 12px; top: 12px; }
+  .lb .del { position: absolute; left: 12px; top: 12px; font: inherit; font-size: 15px; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; background: rgba(255, 253, 248, .92); color: #9b1c1c; }
+
+  /* upload dialog */
+  #up { width: min(520px, calc(100vw - 32px)); background: var(--card); color: var(--ink); border-radius: 8px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  #up h2 { margin: 0 0 4px; font-weight: normal; font-size: 28px; color: var(--wine); }
+  #up p { margin: 0 0 16px; font-size: 15px; }
+  #up .pw { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); margin-bottom: 14px; }
+  #up .drop { display: block; text-align: center; padding: 30px 16px; border: 2px dashed var(--wine); border-radius: 8px; color: var(--wine); cursor: pointer; font-style: italic; }
+  #up .drop.over { background: #f6e8e4; }
+  #up .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #up ul { list-style: none; margin: 16px 0 0; padding: 0; max-height: 220px; overflow: auto; }
+  #up li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  #up li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #up li .s { color: var(--wine); }
+  #up li .s.err { color: #9b1c1c; }
+  #up li progress { grid-column: 1 / -1; width: 100%; height: 6px; accent-color: var(--wine); }
+  #up .close { margin-top: 18px; font: inherit; font-size: 16px; color: var(--wine); background: transparent; border: 1.5px solid var(--wine); border-radius: 999px; padding: 5px 18px; cursor: pointer; }
+
+  @media (max-width: 760px) {
+    .hero { flex-direction: column-reverse; text-align: center; padding-top: 28px; }
+    .hero p { margin: 0 auto; }
+    .bloom { width: min(210px, 56vw); }
+    .bar { justify-content: center; }
+    .bar .spacer { display: none; }
+    .gallery { padding: 22px 12px 0; }
+    :root { --gap: 10px; }
+    .tile { padding: 5px; }
+    .lb { padding: 56px 8px 16px; }
+    .lb .prev { left: 6px; top: auto; bottom: 14px; transform: none; }
+    .lb .next { right: 6px; top: auto; bottom: 14px; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; transition: none !important; } .petals { display: none; } }
+</style>
+</head>
+<body>
+<div class="petals" id="petals" aria-hidden="true"></div>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Our little memories</h1>
+      <p>Every silly hat, every smile, saved in one place.</p>
+      <p class="count" id="count"></p>
+    </div>
+    <svg class="bloom" viewBox="0 0 320 360" role="img" aria-label="A red peony">
+      <defs>
+        <linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-52"><stop offset="0" stop-color="#4a050c"/><stop offset=".55" stop-color="#8e0b17"/><stop offset="1" stop-color="#c8202e"/></linearGradient>
+        <radialGradient id="core"><stop offset="0" stop-color="#3a0409"/><stop offset="1" stop-color="#7a0a15"/></radialGradient>
+      </defs>
+      <circle class="halo" cx="160" cy="160" r="150"/>
+      <g class="sway" id="flower"></g>
+    </svg>
+  </section>
+
+  <nav class="bar" id="tabs" aria-label="Memories">
+    <button type="button" data-f="photos" aria-pressed="true">Photos<small id="np"></small></button>
+    <button type="button" data-f="videos" aria-pressed="false">Videos<small id="nv"></small></button>
+    <span class="spacer"></span>
+    <button type="button" class="add" id="addbtn">+ Add memories</button>
+  </nav>
+
+  <section class="gallery" id="gallery" aria-live="polite"></section>
+</main>
+
+<footer>More memories to come.</footer>
+
+<dialog id="lb" aria-label="Viewer">
+  <div class="lb">
+    <button class="x" type="button" id="lbx" aria-label="Close">&#10005;</button>
+    <button class="del" type="button" id="lbd" hidden>Delete</button>
+    <button class="nav prev" type="button" id="lbp" aria-label="Previous">&#8249;</button>
+    <div class="stage" id="lbs"></div>
+    <button class="nav next" type="button" id="lbn" aria-label="Next">&#8250;</button>
+  </div>
+</dialog>
+
+<dialog id="up" aria-label="Add memories">
+  <h2>Add memories</h2>
+  <p>Pick photos or videos from your device. They show up here for everyone.</p>
+  <input class="pw" id="pw" type="password" placeholder="Upload password" autocomplete="current-password" aria-label="Upload password">
+  <label class="drop" id="drop">
+    Tap to choose, or drop files here
+    <input type="file" id="files" accept="image/*,video/*" multiple>
+  </label>
+  <ul id="queue"></ul>
+  <button class="close" type="button" id="upx">Done</button>
+</dialog>
+
+<script>
+/* ==========================================================
+   Photos and videos that ship with the site (in public/media).
+   Anything uploaded from the page is stored in Vercel Blob
+   and shows up automatically, so you only edit this list if
+   you want to add files by hand.  w/h = pixel size.
+   ========================================================== */
+const BUILT_IN = [
+  { type: 'photo', src: 'media/d2-strip.jpg', w: 720,  h: 2144 },
+  { type: 'photo', src: 'media/d2-1.jpg',     w: 960,  h: 627 },
+  { type: 'photo', src: 'media/d2-2.jpg',     w: 960,  h: 625 },
+  { type: 'video', src: 'media/d2.mp4',       w: 1080, h: 1080, poster: 'media/d2-poster.jpg' },
+  { type: 'photo', src: 'media/d2-3.jpg',     w: 960,  h: 625 },
+  { type: 'photo', src: 'media/d2-4.jpg',     w: 960,  h: 625 },
+  { type: 'photo', src: 'media/d1-strip.jpg', w: 720,  h: 2144 },
+  { type: 'photo', src: 'media/d1-1.jpg',     w: 960,  h: 627 },
+  { type: 'photo', src: 'media/d1-2.jpg',     w: 960,  h: 625 },
+  { type: 'video', src: 'media/d1.mp4',       w: 1080, h: 1080, poster: 'media/d1-poster.jpg' },
+  { type: 'photo', src: 'media/d1-3.jpg',     w: 960,  h: 625 },
+  { type: 'photo', src: 'media/d1-4.jpg',     w: 960,  h: 625 }
+];
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let all = [], tab = 'photos', view = [], cur = 0, password = '';
+
+/* ---------- loading ---------- */
+async function load() {
+  let uploaded = [];
+  try {
+    const r = await fetch('/api/media', { cache: 'no-store' });
+    if (r.ok) uploaded = (await r.json()).map(u => ({ type: u.type, src: u.url, w: u.w, h: u.h, uploaded: true }));
+  } catch (e) { /* running without the API: just show built-in files */ }
+  all = [...uploaded, ...BUILT_IN];
+  counts();
+  render();
+}
+
+function counts() {
+  const p = all.filter(i => i.type === 'photo').length, v = all.filter(i => i.type === 'video').length;
+  $('#np').textContent = p; $('#nv').textContent = v;
+  const parts = [];
+  if (p) parts.push(`${p} photo${p === 1 ? '' : 's'}`);
+  if (v) parts.push(`${v} video${v === 1 ? '' : 's'}`);
+  $('#count').textContent = parts.join(' and ');
+}
+
+/* ---------- gallery ---------- */
+const videoObserver = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
+}), { threshold: .25 }) : null;
+
+function ratio(it) { return it.w && it.h ? it.w / it.h : (it.type === 'video' ? 1 : 4 / 3); }
+
+function tile(it, idx) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tile'; b.dataset.i = idx;
+  b.setAttribute('aria-label', it.type === 'video' ? 'Play video' : 'Open photo');
+  const m = document.createElement('div'); m.className = 'm'; m.style.aspectRatio = ratio(it);
+  if (it.type === 'video') {
+    const v = document.createElement('video');
+    if (it.poster) { v.poster = it.poster; v.preload = 'none'; v.src = it.src; }
+    else { v.preload = 'metadata'; v.src = it.src + '#t=0.1'; }
+    v.muted = true; v.loop = true; v.playsInline = true;
+    m.appendChild(v);
+    if (videoObserver && !reduced) videoObserver.observe(v);
+    const bd = document.createElement('span'); bd.className = 'badge'; bd.innerHTML = '&#9654;'; m.appendChild(bd);
+  } else {
+    const im = document.createElement('img');
+    im.src = it.src; im.alt = 'Photo'; im.loading = 'lazy'; im.decoding = 'async';
+    m.appendChild(im);
+  }
+  b.appendChild(m);
+  return b;
+}
+
+function colCount() {
+  const w = $('#gallery').clientWidth;
+  return w < 520 ? 2 : w < 900 ? 3 : 4;
+}
+
+function render() {
+  const g = $('#gallery');
+  g.innerHTML = '';
+  view = all.filter(i => i.type === (tab === 'videos' ? 'video' : 'photo'));
+  if (!view.length) { g.innerHTML = `<p class="empty">No ${tab} yet.</p>`; return; }
+  const n = Math.min(colCount(), Math.max(view.length, 1));
+  const wrap = document.createElement('div'); wrap.className = 'cols';
+  const cols = [], heights = [];
+  for (let i = 0; i < n; i++) { const c = document.createElement('div'); c.className = 'col'; wrap.appendChild(c); cols.push(c); heights.push(0); }
+  view.forEach((it, idx) => {
+    let k = 0;
+    for (let c = 1; c < n; c++) if (heights[c] < heights[k] - 0.001) k = c;
+    cols[k].appendChild(tile(it, idx));
+    heights[k] += 1 / ratio(it) + 0.06;
+  });
+  g.appendChild(wrap);
+}
+
+let lastCols = 0, rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const c = colCount(); if (c !== lastCols) { lastCols = c; render(); } }, 150); });
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  tab = b.dataset.f;
+  document.querySelectorAll('#tabs button[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+
+/* ---------- viewer ---------- */
+const lb = $('#lb');
+function show(i) {
+  cur = (i + view.length) % view.length;
+  const it = view[cur], st = $('#lbs');
+  st.innerHTML = '';
+  let el;
+  if (it.type === 'video') {
+    el = document.createElement('video');
+    el.src = it.src; el.controls = true; el.loop = true; el.playsInline = true; el.autoplay = !reduced;
+  } else {
+    el = document.createElement('img'); el.src = it.src; el.alt = '';
+  }
+  st.appendChild(el);
+  $('#lbp').hidden = $('#lbn').hidden = view.length < 2;
+  $('#lbd').hidden = !it.uploaded;
+}
+$('#gallery').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  show(+b.dataset.i); lb.showModal();
+});
+$('#lbp').onclick = () => show(cur - 1);
+$('#lbn').onclick = () => show(cur + 1);
+$('#lbx').onclick = () => lb.close();
+lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lb') || e.target.id === 'lbs') lb.close(); });
+lb.addEventListener('close', () => { $('#lbs').innerHTML = ''; });
+lb.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') show(cur - 1);
+  if (e.key === 'ArrowRight') show(cur + 1);
+});
+let tx = null;
+lb.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+lb.addEventListener('touchend', e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 60) show(cur + (dx < 0 ? 1 : -1));
+});
+
+$('#lbd').onclick = async () => {
+  const it = view[cur];
+  if (!it || !it.uploaded || !confirm('Delete this for good?')) return;
+  const pw = password || prompt('Upload password:') || '';
+  const r = await fetch('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: it.src, password: pw }) });
+  if (!r.ok) { alert(r.status === 401 ? 'Wrong password.' : 'Could not delete.'); return; }
+  password = pw;
+  lb.close();
+  await load();
+};
+
+/* ---------- upload ---------- */
+const up = $('#up'), queue = $('#queue');
+$('#addbtn').onclick = () => { up.showModal(); };
+$('#upx').onclick = () => up.close();
+up.addEventListener('click', e => { if (e.target === up) up.close(); });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+$('#files').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+
+/* shrink big phone photos before upload: faster, and the page loads quicker */
+async function prepareImage(file) {
+  if (file.type === 'image/gif' || file.type === 'image/svg+xml') return { blob: file, w: 0, h: 0, ext: (file.name.split('.').pop() || 'gif').toLowerCase() };
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const max = 2400, s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * s), h = Math.round(bmp.height * s);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+    if (blob) return { blob, w, h, ext: 'jpg', type: 'image/jpeg' };
+  } catch (e) { /* fall through: upload the original */ }
+  return { blob: file, w: 0, h: 0, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+}
+
+function videoSize(file) {
+  return new Promise(res => {
+    const v = document.createElement('video'), u = URL.createObjectURL(file);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { res({ w: v.videoWidth, h: v.videoHeight }); URL.revokeObjectURL(u); };
+    v.onerror = () => { res({ w: 0, h: 0 }); URL.revokeObjectURL(u); };
+    v.src = u;
+  });
+}
+
+async function handleFiles(list) {
+  const files = [...list].filter(f => /^(image|video)\//.test(f.type));
+  if (!files.length) return;
+  password = $('#pw').value.trim();
+  if (!password) { alert('Enter the upload password first.'); $('#pw').focus(); return; }
+
+  let upload;
+  try { ({ upload } = await import('https://esm.sh/@vercel/blob@1/client')); }
+  catch (e) { alert('Could not load the uploader. Check your connection.'); return; }
+
+  let done = 0, stop = false;
+  for (const f of files) {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="n"></span><span class="s">Preparing…</span><progress max="100" value="0"></progress>';
+    li.querySelector('.n').textContent = f.name;
+    queue.prepend(li);
+    const st = li.querySelector('.s'), pr = li.querySelector('progress');
+    if (stop) { st.textContent = 'Skipped'; st.classList.add('err'); continue; }
+    try {
+      let blob = f, w = 0, h = 0, ext, type = f.type;
+      if (f.type.startsWith('image/')) { const p = await prepareImage(f); ({ blob, w, h, ext } = p); if (p.type) type = p.type; }
+      else { ({ w, h } = await videoSize(f)); ext = (f.name.split('.').pop() || 'mp4').toLowerCase(); }
+      ext = ext.replace(/[^a-z0-9]/g, '') || 'bin';
+      st.textContent = '0%';
+      await upload(`uploads/${Date.now()}-${w}x${h}.${ext}`, blob, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        clientPayload: password,
+        contentType: type,
+        multipart: blob.size > 20 * 1024 * 1024,
+        onUploadProgress: ({ percentage }) => { pr.value = percentage; st.textContent = Math.round(percentage) + '%'; }
+      });
+      pr.value = 100; st.textContent = 'Saved'; done++;
+    } catch (err) {
+      const wrong = /password/i.test(err.message);
+      st.textContent = wrong ? 'Wrong password' : 'Failed';
+      st.classList.add('err'); pr.remove();
+      if (wrong) stop = true;
+    }
+  }
+  if (done) await load();
+}
+
+/* ---------- petals ---------- */
+(function () {
+  const cols = ['#b3121f', '#cc1f2d', '#e03a45', '#f27a7e'];
+  let s = '';
+  for (let i = 0; i < 9; i++) s += `<span style="--x:${(Math.random() * 95).toFixed(0)}%;--d:${(14 + Math.random() * 10).toFixed(1)}s;--dl:-${(Math.random() * 20).toFixed(1)}s;--c:${cols[i % 4]}"></span>`;
+  $('#petals').innerHTML = s;
+})();
+
+/* ---------- hero peony ---------- */
+(function () {
+  const PETAL = 'M0 0C-26-6-37-28-31-40Q-25-51-17-45Q-13-56-5-49Q0-58 6-49Q13-56 17-45Q25-51 31-40C37-28 26-6 0 0Z';
+  const EDGE  = 'M-31-40Q-25-51-17-45Q-13-56-5-49Q0-58 6-49Q13-56 17-45Q25-51 31-40';
+  const VEINS = 'M0-6Q-8-24-14-42M0-6Q0-26 0-46M0-6Q8-24 14-42';
+  const LEAF  = 'M0 0C14-18 44-18 62 0C44 18 14 18 0 0Z';
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function ring(n, k, off, delay) {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const rot = off + i * 360 / n + (rnd() - .5) * 14, sc = k * (.93 + rnd() * .14);
+      s += `<g transform="rotate(${rot.toFixed(1)}) scale(${sc.toFixed(3)})"><path class="pt" d="${PETAL}" fill="url(#g0)"/>` +
+           `<path d="${VEINS}" fill="none" stroke="#3a0409" stroke-width="1.2" opacity=".28"/>` +
+           `<path d="${EDGE}" fill="none" stroke="#ff7a80" stroke-width="1.6" stroke-linecap="round" opacity=".38"/></g>`;
+    }
+    return `<g class="ring" style="animation-delay:${delay.toFixed(2)}s">${s}</g>`;
+  }
+  const d = 1.0;
+  const head = `<circle class="core" r="30" fill="url(#core)" style="animation-delay:${d}s"/>` +
+    ring(10, 1, 0, d) + ring(9, .86, 17, d + .12) + ring(8, .7, 5, d + .24) +
+    ring(7, .54, 24, d + .36) + ring(6, .38, 9, d + .48) + ring(5, .22, 31, d + .6) +
+    `<circle class="core" r="5" fill="#3a0409" style="animation-delay:${d + .7}s"/>`;
+  $('#flower').innerHTML =
+    `<path class="stem" pathLength="1" d="M160 345Q150 270 160 190"/>` +
+    `<g transform="translate(157 285) rotate(-150) scale(.8)"><path class="leaf" d="${LEAF}" fill="#5f8f55"/></g>` +
+    `<g transform="translate(158 262) rotate(-30) scale(.7)"><path class="leaf" d="${LEAF}" fill="#4f7f4a"/></g>` +
+    `<g transform="translate(160 150) scale(1.45)">${head}</g>`;
+})();
+
+document.addEventListener('DOMContentLoaded', () => { lastCols = colCount(); load(); });
+</script>
+</body>
+</html>
